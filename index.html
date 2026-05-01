@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>Vinotéka Povinná zastávka | Wine Stop Prague</title>
+    <!-- Google Fonts & Leaflet for map -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #12100E;
+            color: #F3EEE7;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* ---------- MEGA TRENDY INTRO ANIMATION (wine cork pop + glass clink) ---------- */
+        .intro-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 30% 10%, #2A241E, #0D0B09);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            backdrop-filter: blur(3px);
+            transition: opacity 1.2s cubic-bezier(0.2, 0.9, 0.4, 1.1), visibility 0s 1.3s;
+        }
+
+        .intro-overlay.fade-out {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .intro-animation {
+            text-align: center;
+            animation: gentleRise 1.8s ease-out forwards;
+        }
+
+        @keyframes gentleRise {
+            0% { transform: translateY(30px); opacity: 0; filter: blur(4px);}
+            40% { transform: translateY(-5px); opacity: 1; filter: blur(0);}
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        .wine-logo {
+            font-size: 5.5rem;
+            display: inline-block;
+            animation: popCork 0.8s cubic-bezier(0.34, 1.2, 0.64, 1) 0.3s both;
+        }
+
+        @keyframes popCork {
+            0% { transform: scale(0.2) rotate(-20deg); opacity: 0;}
+            70% { transform: scale(1.2) rotate(4deg);}
+            100% { transform: scale(1) rotate(0); opacity: 1;}
+        }
+
+        .intro-title {
+            font-size: 2.8rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #FADB9F, #E28D5E, #B55B42);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-top: 1rem;
+        }
+
+        .intro-sub {
+            font-size: 1rem;
+            letter-spacing: 3px;
+            color: #E2C6A3;
+            margin-top: 0.8rem;
+            font-weight: 400;
+        }
+
+        /* MAIN CONTENT */
+        .main-content {
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        .main-content.visible {
+            opacity: 1;
+        }
+
+        /* textured background (subtle grape pattern) */
+        .bg-wine-stone {
+            background-image: radial-gradient(circle at 10% 20%, rgba(160, 100, 70, 0.05) 2px, transparent 2px);
+            background-size: 32px 32px;
+        }
+
+        /* header */
+        header {
+            padding: 1.2rem 2rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(18, 16, 14, 0.92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(210, 140, 85, 0.3);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand {
+            font-size: 1.7rem;
+            font-weight: 700;
+            background: linear-gradient(145deg, #F7E3C0, #D48D5C);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .brand span {
+            font-size: 0.7rem;
+            font-weight: 400;
+            color: #cca67f;
+        }
+
+        .lang-switch {
+            display: flex;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+
+        .lang-btn {
+            background: none;
+            border: 1px solid #b87a55;
+            color: #f2dfc6;
+            padding: 0.3rem 0.9rem;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: 0.2s;
+        }
+
+        .lang-btn.active, .lang-btn:hover {
+            background: #C06C46;
+            border-color: #C06C46;
+            color: white;
+        }
+
+        .hero {
+            min-height: 88vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 2rem;
+            background: linear-gradient(125deg, #181411 0%, #211C17 100%);
+        }
+
+        .hero h1 {
+            font-size: clamp(2.4rem, 8vw, 4.8rem);
+            font-weight: 800;
+            line-height: 1.2;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            max-width: 650px;
+            margin: 1rem auto;
+            color: #E7D7C0;
+        }
+
+        .btn-wine {
+            display: inline-block;
+            background: #C06C46;
+            color: white;
+            padding: 0.9rem 2.2rem;
+            border-radius: 60px;
+            text-decoration: none;
+            font-weight: 700;
+            margin-top: 1rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        .btn-wine:hover {
+            background: #a6532f;
+            transform: translateY(-3px);
+        }
+
+        section {
+            padding: 5rem 2rem;
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        .section-title {
+            font-size: 2.3rem;
+            text-align: center;
+            margin-bottom: 3rem;
+            font-weight: 700;
+            position: relative;
+        }
+        .section-title:after {
+            content: '';
+            display: block;
+            width: 70px;
+            height: 3px;
+            background: #C06C46;
+            margin: 0.6rem auto;
+            border-radius: 3px;
+        }
+
+        .advantages-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: center;
+        }
+        .adv-card {
+            background: #1e1b18;
+            border-radius: 28px;
+            padding: 2rem;
+            flex: 1 1 230px;
+            text-align: center;
+            border: 1px solid #3f2d23;
+            transition: all 0.25s;
+        }
+        .adv-card:hover { transform: translateY(-6px); border-color: #C06C46; background: #27211c; }
+
+        .services-flex {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: center;
+        }
+        .service-item {
+            background: #1f1b17;
+            border-radius: 28px;
+            padding: 1.8rem;
+            width: 260px;
+            text-align: center;
+            border: 1px solid #5b3e2e;
+        }
+
+        .assortment-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 2rem;
+        }
+        .wine-card {
+            background: #1c1814;
+            border-radius: 30px;
+            padding: 1.4rem;
+            text-align: center;
+            border: 1px solid #734f38;
+        }
+        .wine-emoji {
+            font-size: 2.6rem;
+            background: #2d241e;
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            border-radius: 40px;
+        }
+
+        .map-container {
+            width: 100%;
+            height: 380px;
+            border-radius: 32px;
+            overflow: hidden;
+            border: 1px solid #aa7456;
+            box-shadow: 0 12px 28px rgba(0,0,0,0.5);
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            background: #0a0807;
+            border-top: 1px solid #3f2a1f;
+            font-size: 0.85rem;
+        }
+
+        @media (max-width: 720px) {
+            header { flex-direction: column; gap: 0.8rem; }
+            section { padding: 3rem 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- INTRO ANIMATION — WINE STOP -->
+<div id="introOverlay" class="intro-overlay">
+    <div class="intro-animation">
+        <div class="wine-logo">🍷🚏</div>
+        <div class="intro-title">Povinná zastávka</div>
+        <div class="intro-sub">VÍNO • POHODA • OKAMŽIK</div>
+    </div>
+</div>
+
+<div id="mainContent" class="main-content bg-wine-stone">
+    <header>
+        <div class="brand">VINOTÉKA <span>Povinná zastávka</span></div>
+        <div class="lang-switch">
+            <button class="lang-btn active" data-lang="cs">🇨🇿 ČESKY</button>
+            <button class="lang-btn" data-lang="en">🇬🇧 ENGLISH</button>
+            <button class="lang-btn" data-lang="de">🇩🇪 DEUTSCH</button>
+            <button class="lang-btn" data-lang="ru">🇷🇺 РУССКИЙ</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- INTRO/HERO -->
+        <section class="hero" id="home">
+            <div>
+                <h1 data-i18n="hero_title">Vaše povinná zastávka za vínem</h1>
+                <p data-i18n="hero_desc">Rodinná vinotéka v Praze 6 — výběrová moravská i světová vína, přátelská atmosféra a expertní servis.</p>
+                <a href="#mapa" class="btn-wine" data-i18n="hero_btn">🗺️ Klikněte na mapu</a>
+            </div>
+        </section>
+
+        <!-- ADVANTAGES -->
+        <section id="vyhody">
+            <h2 class="section-title" data-i18n="advantages_title">Proč se zastavit právě u nás?</h2>
+            <div class="advantages-grid">
+                <div class="adv-card"><div class="adv-icon" style="font-size:2.4rem;">🍾</div><h3 data-i18n="adv1_title">Víno ze sklepů</h3><p data-i18n="adv1_desc">Přímé dodávky od malých vinařů z Moravy a Rakouska.</p></div>
+                <div class="adv-card"><div class="adv-icon" style="font-size:2.4rem;">🧑‍🏫</div><h3 data-i18n="adv2_title">Sommelier na místě</h3><p data-i18n="adv2_desc">Rádi poradíme s výběrem, degustace na klíč.</p></div>
+                <div class="adv-card"><div class="adv-icon" style="font-size:2.4rem;">🎁</div><h3 data-i18n="adv3_title">Dárková balení</h3><p data-i18n="adv3_desc">Firemní i osobní dárkové koše s vínem.</p></div>
+                <div class="adv-card"><div class="adv-icon" style="font-size:2.4rem;">🚚</div><h3 data-i18n="adv4_title">Doručení do hodiny</h3><p data-i18n="adv4_desc">Po Praze i okolí expresní rozvoz.</p></div>
+            </div>
+        </section>
+
+        <!-- SERVICES -->
+        <section id="sluzby">
+            <h2 class="section-title" data-i18n="services_title">Naše služby</h2>
+            <div class="services-flex">
+                <div class="service-item"><div style="font-size:2rem;">🍇</div><h4 data-i18n="serv1">Degustační večery</h4><p data-i18n="serv1d">Pravidelné ochutnávky za doprovodu vinaře.</p></div>
+                <div class="service-item"><div style="font-size:2rem;">📦</div><h4 data-i18n="serv2">Zásilková služba</h4><p data-i18n="serv2d">Vína doručíme po celé ČR.</p></div>
+                <div class="service-item"><div style="font-size:2rem;">🍷</div><h4 data-i18n="serv3">Prodej na láhve</h4><p data-i18n="serv3d">Široký sortiment od 150 Kč až po archivní kousky.</p></div>
+                <div class="service-item"><div style="font-size:2rem;">🏠</div><h4 data-i18n="serv4">Firemní akce na míru</h4><p data-i18n="serv4d">Vínové kufry, poradenství a team building.</p></div>
+            </div>
+        </section>
+
+        <!-- ASSORTMENT SECTION (vína & speciality) -->
+        <section id="sortiment">
+            <h2 class="section-title" data-i18n="assort_title">Vybírejte z naší nabídky</h2>
+            <div class="assortment-grid">
+                <div class="wine-card"><div class="wine-emoji">🍇</div><h4 data-i18n="wine1">Veltlínské zelené</h4><p data-i18n="wine1d">Svěží, kořenité, ideální k rybám.</p></div>
+                <div class="wine-card"><div class="wine-emoji">🍒</div><h4 data-i18n="wine2">Modrý Portugal</h4><p data-i18n="wine2d">Lehké červené, ovocné tóny višní.</p></div>
+                <div class="wine-card"><div class="wine-emoji">🏺</div><h4 data-i18n="wine3">Rulandské šedé</h4><p data-i18n="wine3d">Plné, máslové, barikové zrání.</p></div>
+                <div class="wine-card"><div class="wine-emoji">✨</div><h4 data-i18n="wine4">Frankovka výběr</h4><p data-i18n="wine4d">Aroma lesních plodů, sametová tříslovina.</p></div>
+            </div>
+        </section>
+
+        <!-- GOOGLE MAP SECTION (Leaflet with exact coordinates from URL) -->
+        <section id="mapa">
+            <h2 class="section-title" data-i18n="map_title">Kde nás najdete</h2>
+            <div class="map-container" id="wineStopMap"></div>
+            <div style="text-align: center; margin-top: 1.8rem;">
+                <p data-i18n="address"><strong>📍 Adresa:  (dle mapy) Praha 6 — okolí Dejvické / nedaleko ulice, přesná poloha viz mapa</strong><br> 
+                <span style="font-size:0.9rem;">Souřadnice: 50.1004625, 14.4172744</span></p>
+                <p>🍷 <span data-i18n="hours">Otevřeno denně do 22:00 (soboty zavřeno, svátky individuálně)</span> 🍷</p>
+                <p data-i18n="contact">📞 +420 725 824 152 | 📧 info@vinotekapovinnazastavka.cz</p>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>© Vinotéka Povinná zastávka — Prague wine tradition since 2019</p>
+    </footer>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- MULTILANGUAGE DYNAMIC DATA (cs, en, de, ru) -->
+<script>
+    const translations = {
+        cs: {
+            hero_title: "Vaše povinná zastávka za vínem",
+            hero_desc: "Rodinná vinotéka v Praze 6 — výběrová moravská i světová vína, přátelská atmosféra a expertní servis.",
+            hero_btn: "🗺️ Klikněte na mapu",
+            advantages_title: "Proč se zastavit právě u nás?",
+            adv1_title: "Víno ze sklepů", adv1_desc: "Přímé dodávky od malých vinařů z Moravy a Rakouska.",
+            adv2_title: "Sommelier na místě", adv2_desc: "Rádi poradíme s výběrem, degustace na klíč.",
+            adv3_title: "Dárková balení", adv3_desc: "Firemní i osobní dárkové koše s vínem.",
+            adv4_title: "Doručení do hodiny", adv4_desc: "Po Praze i okolí expresní rozvoz.",
+            services_title: "Naše služby",
+            serv1: "Degustační večery", serv1d: "Pravidelné ochutnávky za doprovodu vinaře.",
+            serv2: "Zásilková služba", serv2d: "Vína doručíme po celé ČR.",
+            serv3: "Prodej na láhve", serv3d: "Široký sortiment od 150 Kč až po archivní kousky.",
+            serv4: "Firemní akce na míru", serv4d: "Vínové kufry, poradenství a team building.",
+            assort_title: "Vybírejte z naší nabídky",
+            wine1: "Veltlínské zelené", wine1d: "Svěží, kořenité, ideální k rybám.",
+            wine2: "Modrý Portugal", wine2d: "Lehké červené, ovocné tóny višní.",
+            wine3: "Rulandské šedé", wine3d: "Plné, máslové, barikové zrání.",
+            wine4: "Frankovka výběr", wine4d: "Aroma lesních plodů, sametová tříslovina.",
+            map_title: "Kde nás najdete", address: "📍 Adresa: Praha 6, nedaleko ulice Na Hřebenkách (přesná lokalita na mapě)",
+            hours: "Otevřeno denně do 22:00 (soboty zavřeno, svátky individuálně)",
+            contact: "📞 +420 725 824 152 | 📧 info@vinotekapovinnazastavka.cz"
+        },
+        en: {
+            hero_title: "Your mandatory wine stop",
+            hero_desc: "Family wine shop in Prague 6 — premium Moravian & international wines, friendly atmosphere and expert service.",
+            hero_btn: "🗺️ Go to map",
+            advantages_title: "Why stop here?",
+            adv1_title: "Wine from cellars", adv1_desc: "Direct deliveries from small winemakers in Moravia & Austria.",
+            adv2_title: "Sommelier on site", adv2_desc: "We help you choose, custom tastings.",
+            adv3_title: "Gift packages", adv3_desc: "Corporate and personal gift baskets with wine.",
+            adv4_title: "Delivery within an hour", adv4_desc: "Express delivery in Prague and surroundings.",
+            services_title: "Our services",
+            serv1: "Tasting evenings", serv1d: "Regular tastings with winemakers.",
+            serv2: "Shipping service", serv2d: "We deliver wine throughout the Czech Republic.",
+            serv3: "Bottle sales", serv3d: "Selection from 150 CZK to archive vintages.",
+            serv4: "Corporate events", serv4d: "Wine cases, consulting and team building.",
+            assort_title: "Choose from our offer",
+            wine1: "Grüner Veltliner", wine1d: "Fresh, spicy, perfect with fish.",
+            wine2: "Modrý Portugal", wine2d: "Light red wine, fruity cherry tones.",
+            wine3: "Pinot Gris", wine3d: "Full-bodied, buttery, barrel-aged.",
+            wine4: "Blaufränkisch selection", wine4d: "Forest berry aroma, silky tannins.",
+            map_title: "Find us here", address: "📍 Address: Prague 6, near Na Hřebenkách street (exact location on map)",
+            hours: "Open daily until 10 PM (Saturdays closed, holidays individually)",
+            contact: "📞 +420 725 824 152 | 📧 info@vinotekapovinnazastavka.cz"
+        },
+        de: {
+            hero_title: "Ihr obligatorischer Weinstopp",
+            hero_desc: "Familien-Weinhandlung in Prag 6 — erlesene mährische und internationale Weine, freundliche Atmosphäre und Expertenberatung.",
+            hero_btn: "🗺️ Zur Karte",
+            advantages_title: "Warum bei uns anhalten?",
+            adv1_title: "Wein aus Kellern", adv1_desc: "Direktlieferungen von kleinen Winzern aus Mähren & Österreich.",
+            adv2_title: "Sommelier vor Ort", adv2_desc: "Wir beraten Sie gerne, Verkostungen nach Maß.",
+            adv3_title: "Geschenkverpackungen", adv3_desc: "Firmen- und private Geschenkkörbe mit Wein.",
+            adv4_title: "Lieferung in einer Stunde", adv4_desc: "Expresslieferung in Prag und Umgebung.",
+            services_title: "Unsere Dienstleistungen",
+            serv1: "Verkostungsabende", serv1d: "Regelmäßige Verkostungen mit Winzern.",
+            serv2: "Versandservice", serv2d: "Wir liefern Wein in ganz Tschechien.",
+            serv3: "Flaschenverkauf", serv3d: "Auswahl ab 150 CZK bis zu Archiven.",
+            serv4: "Firmenevents", serv4d: "Weinkisten, Beratung und Teambuilding.",
+            assort_title: "Wählen Sie aus unserem Angebot",
+            wine1: "Grüner Veltliner", wine1d: "Frisch, würzig, ideal zu Fisch.",
+            wine2: "Modrý Portugal", wine2d: "Leichter Rotwein, fruchtige Kirschnoten.",
+            wine3: "Grauburgunder", wine3d: "Vollmundig, buttrig, Barrique-Ausbau.",
+            wine4: "Blaufränkisch Auslese", wine4d: "Waldbeerenaroma, samtige Tannine.",
+            map_title: "Hier finden Sie uns", address: "📍 Adresse: Prag 6, nahe Na Hřebenkách (genauer Standort auf der Karte)",
+            hours: "Täglich geöffnet bis 22 Uhr (Samstags geschlossen, Feiertage individuell)",
+            contact: "📞 +420 725 824 152 | 📧 info@vinotekapovinnazastavka.cz"
+        },
+        ru: {
+            hero_title: "Ваша обязательная винная остановка",
+            hero_desc: "Семейный винный магазин в Праге 6 — отборные моравские и интернациональные вина, дружелюбная атмосфера и экспертный сервис.",
+            hero_btn: "🗺️ Показать на карте",
+            advantages_title: "Почему стоит остановиться у нас?",
+            adv1_title: "Вино из погребов", adv1_desc: "Прямые поставки от небольших виноделов Моравии и Австрии.",
+            adv2_title: "Сомелье на месте", adv2_desc: "Поможем с выбором, дегустации под ключ.",
+            adv3_title: "Подарочные наборы", adv3_desc: "Корпоративные и личные подарочные корзины с вином.",
+            adv4_title: "Доставка за час", adv4_desc: "Экспресс-доставка по Праге и окрестностям.",
+            services_title: "Наши услуги",
+            serv1: "Дегустационные вечера", serv1d: "Регулярные дегустации с виноделами.",
+            serv2: "Служба доставки", serv2d: "Доставляем вино по всей Чехии.",
+            serv3: "Продажа бутылок", serv3d: "Ассортимент от 150 крон до архивных вин.",
+            serv4: "Корпоративные мероприятия", serv4d: "Винные кейсы, консультации и тимбилдинг.",
+            assort_title: "Выбирайте из нашего ассортимента",
+            wine1: "Грюнер Вельтлинер", wine1d: "Свежее, пряное, идеально к рыбе.",
+            wine2: "Модры Португал", wine2d: "Легкое красное, фруктовые ноты вишни.",
+            wine3: "Пино Гри", wine3d: "Полнотелое, маслянистое, выдержка в баррике.",
+            wine4: "Франковка отборная", wine4d: "Аромат лесных ягод, бархатистые танины.",
+            map_title: "Где нас найти", address: "📍 Адрес: Прага 6, рядом с улицей На Гржебенках (точное расположение на карте)",
+            hours: "Открыто ежедневно до 22:00 (суббота выходной, праздники индивидуально)",
+            contact: "📞 +420 725 824 152 | 📧 info@vinotekapovinnazastavka.cz"
+        }
+    };
+
+    let currentLang = 'cs';
+
+    function applyLanguage(lang) {
+        const elements = document.querySelectorAll('[data-i18n]');
+        elements.forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (translations[lang] && translations[lang][key]) {
+                if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.placeholder = translations[lang][key];
+                else el.innerText = translations[lang][key];
+            }
+        });
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            if (btn.getAttribute('data-lang') === lang) btn.classList.add('active');
+            else btn.classList.remove('active');
+        });
+    }
+
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            currentLang = btn.getAttribute('data-lang');
+            applyLanguage(currentLang);
+        });
+    });
+    applyLanguage('cs');
+
+    // Initialize leaflet map with exact coordinates from Google Maps link (Vinotéka Povinná zastávka)
+    function initMap() {
+        const coords = [50.1004625, 14.4172744];
+        const map = L.map('wineStopMap').setView(coords, 17);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> contributors & CartoDB',
+            subdomains: 'abcd',
+            maxZoom: 19
+        }).addTo(map);
+        const customIcon = L.divIcon({
+            html: '<div style="background:#B85C4A; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; border: 2px solid #FFDD99; box-shadow:0 0 10px #F09D6B; font-size: 1.6rem;">🍷</div>',
+            iconSize: [38, 38],
+            className: 'custom-wine-marker'
+        });
+        L.marker(coords, { icon: customIcon }).addTo(map)
+            .bindPopup('<b>Vinotéka Povinná zastávka</b><br>🍇 víno, přátelský servis<br>📍 Otevřeno denně do 22h (so zavřeno)')
+            .openPopup();
+    }
+
+    // intro animation + main content visibility + map init after loading
+    window.addEventListener('load', () => {
+        const intro = document.getElementById('introOverlay');
+        const mainWrap = document.getElementById('mainContent');
+        setTimeout(() => {
+            if (intro) intro.classList.add('fade-out');
+            mainWrap.classList.add('visible');
+            setTimeout(() => { if(intro) intro.style.display = 'none'; }, 1400);
+        }, 2100);
+        setTimeout(() => {
+            if (document.getElementById('wineStopMap')) initMap();
+        }, 600);
+    });
+
+    // smooth scroll for anchor links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function(e) {
+            const targetId = this.getAttribute('href').substring(1);
+            const target = document.getElementById(targetId);
+            if (target) {
+                e.preventDefault();
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    });
+</script>
+</body>
+</html>
